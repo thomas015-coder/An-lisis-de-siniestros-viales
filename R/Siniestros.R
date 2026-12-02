@@ -122,3 +122,102 @@ mod_log <- glm(
 summary(mod_log)
 
 exp(cbind(OR = coef(mod_log), confint.default(mod_log)))
+
+
+#GRAFICAS 
+  fuente_datos <- "Fuente: Ministerio de Transporte - Datos Abiertos Colombia (datos.gov.co), Ley 2251-2022."
+
+
+# Pregunta: ¿Qué tipos de vehículos concentran la mayor cantidad de siniestros?
+
+g1_tipo <- datos1 |>
+  count(TIPO_VEHICULO, sort = TRUE) |>
+  slice_head(n = 8) |> # Top 8 para evitar saturación visual de maquinaria rara
+  ggplot(aes(x = reorder(TIPO_VEHICULO, n), y = n)) +
+  geom_col(fill = "#1f78b4", width = 0.7) +
+  geom_text(aes(label = scales::comma(n)), hjust = -0.1, size = 3.5) +
+  coord_flip() +
+  scale_y_continuous(labels = scales::comma, expand = expansion(mult = c(0, 0.15))) +
+  labs(
+    title = "Las motocicletas concentran más de la mitad de los vehículos siniestrados",
+    subtitle = "Top 8 clases de vehículos involucrados en accidentes de tránsito en Colombia",
+    x = "Clase de vehículo",
+    y = "Cantidad de vehículos involucrados (unidades)",
+    caption = fuente_datos
+  ) +
+  theme_minimal(base_size = 11)
+
+print(g1_tipo)
+
+# GRÁFICO 2: 
+# Pregunta: ¿Qué proporción de siniestros con muertos vs. heridos presentan las marcas más frecuentes?
+
+top_marcas <- datos1 |>
+  count(MARCA_VEHICULO, sort = TRUE) |>
+  slice_head(n = 8) |>
+  pull(MARCA_VEHICULO)
+
+g2_marca <- datos1 |>
+  filter(MARCA_VEHICULO %in% top_marcas) |>
+  ggplot(aes(x = fct_infreq(MARCA_VEHICULO), fill = GRAVEDAD_ACCIDENTE)) +
+  geom_bar(position = "fill", width = 0.7) +
+  scale_y_continuous(labels = scales::percent) +
+  scale_fill_manual(values = c("CON HERIDOS" = "#4daf4a", "CON MUERTOS" = "#e41a1c")) +
+  labs(
+    title = "Las marcas de carga y transporte pesado exhiben mayor proporción de fatalidad",
+    subtitle = "Distribución porcentual de la gravedad del accidente en las 8 marcas con más registros",
+    x = "Marca del vehículo",
+    y = "Proporción de siniestros (%)",
+    fill = "Gravedad del siniestro",
+    caption = fuente_datos
+  ) +
+  theme_minimal(base_size = 11) +
+  theme(axis.text.x = element_text(angle = 30, hjust = 1))
+
+print(g2_marca)
+
+# GRÁFICO 3: 
+# Pregunta: ¿Cómo se distribuye la antigüedad de los vehículos según la gravedad del siniestro?
+
+g3_edad <- datos1 |>
+  filter(EDAD_VEHICULO <= 40) |> # Enfoque en el 99% del parque automotor activo
+  ggplot(aes(x = EDAD_VEHICULO, fill = GRAVEDAD_ACCIDENTE)) +
+  geom_histogram(binwidth = 2, color = "white", show.legend = FALSE) +
+  facet_wrap(~ GRAVEDAD_ACCIDENTE, scales = "free_y") +
+  scale_y_continuous(labels = scales::comma) +
+  scale_fill_manual(values = c("CON HERIDOS" = "#377eb8", "CON MUERTOS" = "#ff7f00")) +
+  labs(
+    title = "Los vehículos recientes (entre 3 y 8 años) lideran la siniestralidad vial",
+    subtitle = "Distribución de la edad del vehículo en intervalos de 2 años según gravedad",
+    x = "Edad del vehículo al momento del accidente (años)",
+    y = "Frecuencia de vehículos (unidades)",
+    caption = fuente_datos
+  ) +
+  theme_minimal(base_size = 11)
+
+print(g3_edad)
+
+# GRÁFICO 4:
+# Nota metodológica: La base de siniestros registra el MUNICIPIO_ACCIDENTE 
+# (ciudad donde ocurrió el hecho y se reportó el vehículo).
+
+g4_ciudad <- datos1 |>
+  count(MUNICIPIO_ACCIDENTE, sort = TRUE) |>
+  slice_head(n = 10) |>
+  ggplot(aes(x = reorder(MUNICIPIO_ACCIDENTE, n), y = n)) +
+  geom_segment(aes(xend = MUNICIPIO_ACCIDENTE, y = 0, yend = n), color = "gray60", linewidth = 1) +
+  geom_point(color = "#984ea3", size = 4) +
+  geom_text(aes(label = scales::comma(n)), hjust = -0.25, size = 3.5) +
+  coord_flip() +
+  scale_y_continuous(labels = scales::comma, expand = expansion(mult = c(0, 0.18))) +
+  labs(
+    title = "Medellín, Bogotá y Cali concentran el mayor volumen de vehículos siniestrados",
+    subtitle = "Top 10 municipios con mayor registro de vehículos involucrados en accidentes",
+    x = "Municipio del accidente",
+    y = "Cantidad de vehículos registrados (unidades)",
+    caption = fuente_datos
+  ) +
+  theme_minimal(base_size = 11)
+
+print(g4_ciudad)
+
