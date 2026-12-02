@@ -2,6 +2,8 @@ library(DBI)
 library(broom)
 library(tidyverse)
 library(dplyr)
+library(forcats)
+
 
 con <- dbConnect(
   RMariaDB::MariaDB(),
@@ -29,9 +31,33 @@ datos1 <- datos1[, !(is.na(names(datos1)) | names(datos1) == "")]
 
 # Verificar que datos cualitativos tienen categorias repetidas o datos Faltantes
 summary(datos1$MARCA_VEHICULO)
-unique(datos1$MARCA_VEHICULO)
+unique(datos1$TIPO_VEHICULO)
+
+#Se verifica que marcas y Tipo vehiculo, tienen muchas categorias con pocos registros
+#se agrupara en otra cotegoria especifica.
+
+table(datos1$MARCA_VEHICULO)
+table(datos1$TIPO_VEHICULO)
 
 datos1 <- datos1 |> filter(MARCA_VEHICULO != "SIN MARCA")
+
+datos1 <- datos1 |>  add_count(TIPO_VEHICULO) |>
+    mutate(
+      TIPO_VEHICULO = if_else( n < 5000, "OTROS TIPOS", TIPO_VEHICULO)
+    ) |> select(-n)
+
+
+#Fusionar maracas repetidas, AUTECO
+datos1 <- datos1 |> add_count(MARCA_VEHICULO) |>
+    mutate(
+      MARCA_VEHICULO = if_else( grepl("AUTECO", MARCA_VEHICULO, ignore.case = TRUE) , "AUTECO", MARCA_VEHICULO)
+    ) |> select(-n)
+
+datos1 <- datos1 |> add_count(MARCA_VEHICULO) |>
+    mutate(
+      MARCA_VEHICULO = if_else( n < 1000, "OTRAS MARCAS", MARCA_VEHICULO)
+    ) |> select(-n)
+
 
 # Se puede ver como en la variable marcas existe la categoria sin marcas
 
@@ -59,6 +85,8 @@ dim(datos1)
 
 
 # Test de hipótesis para las diferentes variables 
+
+unique(datos1$TIPO_VEHICULO)
 
 # TIPO_VEHICULO
 tabla_tipo <- table(datos1$TIPO_VEHICULO, datos1$GRAVEDAD_ACCIDENTE)
@@ -123,6 +151,9 @@ summary(mod_log)
 
 exp(cbind(OR = coef(mod_log), confint.default(mod_log)))
 
+tabla_logit <- tidy(mod_log, conf.int = TRUE)
+
+print(tabla_logit)
 
 #GRAFICAS 
   fuente_datos <- "Fuente: Ministerio de Transporte - Datos Abiertos Colombia (datos.gov.co), Ley 2251-2022."
