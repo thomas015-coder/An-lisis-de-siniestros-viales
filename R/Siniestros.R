@@ -90,5 +90,35 @@ cor_spearman <- cor.test(
   df_dept$vehiculos_inscritos,
   method = "spearman",
   exact = FALSE
-)
+
 print(cor_spearman)
+
+# Modelo de regresion logística binaria 
+# 1. Supuesto la variable a la que se le aplicara la regresion debe ser binaria 
+unique( datos1$GRAVEDAD_ACCIDENTE)
+# 2. Se asume independencia de las observaciones ya que no hay variables que
+# determinen con certeza que 2 reportes de vehiculos sean el mismo siniestro 
+# 3. se escogieron variables que no tienen conealidad
+# 4. Se hizo la respectiva agrupación de categorias pequeñas para que 
+# no intervengan de manera erronea en el análisis al tener pocas muestras 
+datos1$
+
+log <- datos1 |>
+  filter(
+        GRAVEDAD_ACCIDENTE %in% c("CON HERIDOS","CON MUERTOS")
+  ) |> mutate(es_muerto = ifelse(GRAVEDAD_ACCIDENTE == "CON MUERTOS", 1, 0),
+              TIPO_VEHICULO = relevel(factor(TIPO_VEHICULO), ref = "AUTOMOVIL"),
+              MARCA_VEHICULO = factor(MARCA_VEHICULO))
+
+table(log$es_muerto)
+table(log$TIPO_VEHICULO, log$es_muerto)
+
+mod_log <- glm(
+  es_muerto ~ TIPO_VEHICULO + EDAD_VEHICULO,
+  data = log,
+  family = binomial(link = "logit")
+)
+
+summary(mod_log)
+
+exp(cbind(OR = coef(mod_log), confint.default(mod_log)))
