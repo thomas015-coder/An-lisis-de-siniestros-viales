@@ -90,6 +90,7 @@ cor_spearman <- cor.test(
   df_dept$vehiculos_inscritos,
   method = "spearman",
   exact = FALSE
+)
 
 print(cor_spearman)
 
@@ -101,7 +102,6 @@ unique( datos1$GRAVEDAD_ACCIDENTE)
 # 3. se escogieron variables que no tienen conealidad
 # 4. Se hizo la respectiva agrupación de categorias pequeñas para que 
 # no intervengan de manera erronea en el análisis al tener pocas muestras 
-datos1$
 
 log <- datos1 |>
   filter(
