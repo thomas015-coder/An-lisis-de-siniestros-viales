@@ -12,9 +12,9 @@ con <- dbConnect(
   dbname   = "curso_r"
 )
 
-#Sustitutos coneccion base MYSQL
-datos <- read.csv2("CRECIMIENTO_DEL_PARQUE_AUTOMOTOR_RUNT2.0_20261129.csv", sep = ",", check.names= FALSE)
-datos1 <- read.csv2("VEHICULOS_INVOLUCRADOS_EN_UN_ACCIDENTE_DE_TRANSITO_LEY_2251-2022_20261119.csv", sep =";", check.names = FALSE)
+#Sustitutos conexion base MYSQL
+datos <- read.csv2("datos/CRECIMIENTO_DEL_PARQUE_AUTOMOTOR_RUNT2.0_20261129.csv", sep = ",", check.names= FALSE)
+datos1 <- read.csv2("datos/VEHICULOS_INVOLUCRADOS_EN_UN_ACCIDENTE_DE_TRANSITO_LEY_2251-2022_20261119.csv", sep =";", check.names = FALSE)
 
 # Cambio de espacio en el nombre por una barra baja 
 names(datos1) <- gsub(" ", "_", names(datos1))
@@ -56,3 +56,39 @@ fil_error <- which((datos1$EDAD_VEHICULO < 0))
 print(fil_error)
 
 dim(datos1)
+
+
+# Test de hipótesis para las diferentes variables 
+
+# TIPO_VEHICULO
+tabla_tipo <- table(datos1$TIPO_VEHICULO, datos1$GRAVEDAD_ACCIDENTE)
+chisq.test(tabla_tipo)$expected
+
+chi_tipo <- chisq.test(tabla_tipo)
+print(chi_tipo)
+
+# Antiguedad del vehiculo 
+# se hace una gráfica para ver la no normalidad de los datos en antiguedad
+
+wilcox_antig <- wilcox.test(EDAD_VEHICULO ~ GRAVEDAD_ACCIDENTE, data = datos1)
+print(wilcox_antig)
+
+datos1 |>
+  group_by(GRAVEDAD_ACCIDENTE) |>
+  summarise(
+    n = n(),
+    mediana_antig = median(EDAD_VEHICULO, na.rm = TRUE),
+    iqr_antig = IQR(EDAD_VEHICULO, na.rm = TRUE)
+  )
+
+# Cantidad de vehiculos inscritos y Siniestros
+# falta hacer la consulta que cruce numero de accidentes por departamento y 
+# vehiculos activos inscritos
+
+cor_spearman <- cor.test(
+  df_dept$n_accidentes,
+  df_dept$vehiculos_inscritos,
+  method = "spearman",
+  exact = FALSE
+)
+print(cor_spearman)
