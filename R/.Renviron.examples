@@ -1,0 +1,4 @@
+MYSQL_CLAVE="clave_mysql"
+CRECIMIENTO="ruta_archivo_crecimiento"
+SINIESTROS="ruta_archivo_siniestros"
+

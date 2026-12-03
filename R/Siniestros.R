@@ -1,9 +1,12 @@
 library(DBI)
+library(RMariaDB)
 library(broom)
 library(tidyverse)
 library(dplyr)
 library(forcats)
 
+#Comentar la linea si el .Renviron lo lee por defecto el editor
+readRenviron("R/.Renviron")
 
 con <- dbConnect(
   RMariaDB::MariaDB(),
@@ -15,8 +18,8 @@ con <- dbConnect(
 )
 
 #Sustitutos conexion base MYSQL
-datos <- read.csv2("datos/CRECIMIENTO_DEL_PARQUE_AUTOMOTOR_RUNT2.0_20261129.csv", sep = ",", check.names= FALSE)
-datos1 <- read.csv2("datos/VEHICULOS_INVOLUCRADOS_EN_UN_ACCIDENTE_DE_TRANSITO_LEY_2251-2022_20261119.csv", sep =";", check.names = FALSE)
+datos <- read.csv2(Sys.getenv("CRECIMIENTO"), sep = ",", check.names= FALSE)
+datos1 <- read.csv2(Sys.getenv("SINIESTROS"), sep =";", check.names = FALSE)
 
 # Cambio de espacio en el nombre por una barra baja 
 names(datos1) <- gsub(" ", "_", names(datos1))
