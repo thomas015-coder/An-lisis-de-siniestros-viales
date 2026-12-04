@@ -134,29 +134,7 @@ unique( datos1$GRAVEDAD_ACCIDENTE)
 # 4. Se hizo la respectiva agrupación de categorias pequeñas para que 
 # no intervengan de manera erronea en el análisis al tener pocas muestras 
 
-log <- datos1 |>
-  filter(
-        GRAVEDAD_ACCIDENTE %in% c("CON HERIDOS","CON MUERTOS")
-  ) |> mutate(es_muerto = ifelse(GRAVEDAD_ACCIDENTE == "CON MUERTOS", 1, 0),
-              TIPO_VEHICULO = relevel(factor(TIPO_VEHICULO), ref = "AUTOMOVIL"),
-              MARCA_VEHICULO = factor(MARCA_VEHICULO))
 
-table(log$es_muerto)
-table(log$TIPO_VEHICULO, log$es_muerto)
-
-mod_log <- glm(
-  es_muerto ~ TIPO_VEHICULO + EDAD_VEHICULO,
-  data = log,
-  family = binomial(link = "logit")
-)
-
-summary(mod_log)
-
-exp(cbind(OR = coef(mod_log), confint.default(mod_log)))
-
-tabla_logit <- tidy(mod_log, conf.int = TRUE)
-
-print(tabla_logit)
 
 #GRAFICAS 
   fuente_datos <- "Fuente: Ministerio de Transporte - Datos Abiertos Colombia (datos.gov.co), Ley 2251-2022."
