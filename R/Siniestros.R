@@ -67,6 +67,7 @@ datos1 <- datos1 |> add_count(MARCA_VEHICULO) |>
 #Se crea una variable año accidente ya que las fechas 
 #estan registradas en un formato no compatible
 datos1 <- datos1 |> mutate(ANIO = 2000 + as.numeric(sub(".*-", "", FECHA_ACCIDENTE))) 
+#datos1 <- datos1 |> mutate(ANIO = as.numeric(sub(".*/", "", FECHA_ACCIDENTE))) #Me corre bien, la anterior como NA igual la dejo comentada
 
 # Hay vehiculos que no concuerda la edad estipulada
 # con el modelo registrado y la fecha del accidente si no que se registra para 2027 
@@ -79,6 +80,8 @@ print(filas_error)
 
 datos1 <- datos1 |> mutate( EDAD_VEHICULO = ANIO + 1 - MODELO_VEHICULO)
 
+#Edad en valor absoluto
+datos1 <- datos1 |> mutate(EDAD_VEHICULO = abs(EDAD_VEHICULO))
 datos1$EDAD_VEHICULO
 
 fil_error <- which((datos1$EDAD_VEHICULO < 0))
