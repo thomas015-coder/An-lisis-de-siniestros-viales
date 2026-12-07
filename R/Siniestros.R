@@ -153,6 +153,72 @@ cor_spearman <- cor.test(
 
 print(cor_spearman)
 
+#Consolidación y guardado de TODOS los test de hipótesis en MySQL
+resultados_tests <- bind_rows(
+  tidy(chi_tipo) |>
+    transmute(
+      prueba      = "Chi-cuadrado: Tipo de vehículo vs Gravedad",
+      nivel       = "Vehículo",
+      termino     = "TIPO_VEHICULO x GRAVEDAD_ACCIDENTE",
+      estimacion  = NA_real_,
+      estadistico = statistic,
+      p_valor     = p.value,
+      metodo      = method
+    ),
+  tidy(wilcox_antig) |>
+    transmute(
+      prueba      = "Wilcoxon: Edad del vehículo vs Gravedad",
+      nivel       = "Vehículo",
+      termino     = "EDAD_VEHICULO ~ GRAVEDAD_ACCIDENTE",
+      estimacion  = NA_real_,
+      estadistico = statistic,
+      p_valor     = p.value,
+      metodo      = method
+    ),
+  tidy(cor_spearman_dept) |>
+    transmute(
+      prueba      = "Spearman: Accidentes vs Vehículos matriculados",
+      nivel       = "Departamento",
+      termino     = "n_accidentes ~ vehiculos_matriculados",
+      estimacion  = estimate,
+      estadistico = statistic,
+      p_valor     = p.value,
+      metodo      = method
+    ),
+  tidy(lm_dept) |>
+    transmute(
+      prueba      = "Regresión lineal: Accidentes ~ Vehículos matriculados",
+      nivel       = "Departamento",
+      termino     = term,
+      estimacion  = estimate,
+      estadistico = statistic,
+      p_valor     = p.value,
+      metodo      = "OLS (lm)"
+    )
+) |>
+  mutate(
+    significativo_05 = if_else(p_valor < 0.05, "SI", "NO"),
+    fecha_ejecucion  = as.character(Sys.time())
+  )
+
+# Guardar resultados en MySQL
+dbWriteTable(
+  con,
+  name      = "resultados_pruebas_hipotesis",
+  value     = resultados_tests,
+  overwrite = TRUE
+)
+
+dbWriteTable(
+  con,
+  name      = "siniestros_vs_parque_departamento",
+  value     = df_dept,
+  overwrite = TRUE
+)
+
+# Verificación de lectura desde MySQL
+print(dbGetQuery(con, "SELECT * FROM resultados_pruebas_hipotesis"))
+
 #GRAFICAS 
   fuente_datos <- "Fuente: Ministerio de Transporte - Datos Abiertos Colombia (datos.gov.co), Ley 2251-2022."
 
