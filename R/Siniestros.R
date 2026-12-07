@@ -179,7 +179,7 @@ g2_marca <- datos1 |>
   scale_y_continuous(labels = scales::percent) +
   scale_fill_manual(values = c("CON HERIDOS" = "#4daf4a", "CON MUERTOS" = "#e41a1c")) +
   labs(
-    title = "Las marcas de carga y transporte pesado exhiben mayor proporción de fatalidad",
+    title = "Los siniestros con heridos predominanan sobre los fatales en las principales marcas",
     subtitle = "Distribución porcentual de la gravedad del accidente en las 8 marcas con más registros",
     x = "Marca del vehículo",
     y = "Proporción de siniestros (%)",
