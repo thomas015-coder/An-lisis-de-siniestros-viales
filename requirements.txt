@@ -1,0 +1,19 @@
+# Versiones Lenguajes
+R == 4.6.2
+python == 3.15.2
+
+#Paquetes R 
+
+DBI = 1.4.0
+broom = 1.0.13
+tydiverse = 2.0.0
+dplyr = 1.2.1
+
+# librerias python
+
+SQLAlchemy = 2.1.9
+Pandas = 3.1.2
+NumPy = 2.5.5
+Statsmodels = 0.15.0
+scikit-learn = 1.9.1
+
