@@ -14,23 +14,34 @@ con <- dbConnect(
   port     = 3306,
   user     = "estudiante",
   password = Sys.getenv("MYSQL_CLAVE"),
-  dbname   = "curso_r"
+  dbname   = "analisis_siniestros_viales"
 )
 
-#Sustitutos conexion base MYSQL
-datos <- read.csv2(Sys.getenv("CRECIMIENTO"), sep = ",", check.names= FALSE)
-datos1 <- read.csv2(Sys.getenv("SINIESTROS"), sep =";", check.names = FALSE)
+datos1 <- dbGetQuery(con, "
+  SELECT
+    va.marca_vehiculo AS MARCA_VEHICULO,
+    va.modelo_vehiculo AS MODELO_VEHICULO,
+    cv.nombre_clase AS TIPO_VEHICULO,
+    va.edad_vehiculo AS EDAD_VEHICULO,
+    va.fecha_accidente AS FECHA_ACCIDENTE,
+    va.gravedad_accidente AS GRAVEDAD_ACCIDENTE,
+    l.departamento AS DEPARTAMENTO_ACCIDENTE,
+    l.municipio AS MUNICIPIO_ACCIDENTE
+  FROM vehiculo_accidente va
+  JOIN clase_vehiculo cv ON va.id_tipo = cv.id_clase
+  JOIN lugar l ON va.id_lugar = l.id_lugar
+")
 
-# Cambio de espacio en el nombre por una barra baja 
-names(datos1) <- gsub(" ", "_", names(datos1))
-
-
-# Se puede ver como para la base de datos de Siniestros tiene columnas sin datos 
-# y con nombres vacios las cuales se deben eliminar 
-names(datos1)
-which(is.na(names(datos1)) | names(datos1) == "")
-
-datos1 <- datos1[, !(is.na(names(datos1)) | names(datos1) == "")]
+datos <- dbGetQuery(con, "
+  SELECT
+    pa.*,
+    l.departamento,
+    l.municipio,
+    cv.nombre_clase
+  FROM parque_automotor pa
+  JOIN lugar l ON pa.id_lugar = l.id_lugar
+  JOIN clase_vehiculo cv ON pa.id_clase = cv.id_clase
+")
 
 # Verificar que datos cualitativos tienen categorias repetidas o datos Faltantes
 summary(datos1$MARCA_VEHICULO)
@@ -54,46 +65,47 @@ datos1 <- datos1 |>  add_count(TIPO_VEHICULO) |>
 datos1 <- datos1 |> add_count(MARCA_VEHICULO) |>
     mutate(
       MARCA_VEHICULO = if_else( grepl("AUTECO", MARCA_VEHICULO, ignore.case = TRUE) , "AUTECO", MARCA_VEHICULO)
-    ) |> select(-n)
-
-datos1 <- datos1 |> add_count(MARCA_VEHICULO) |>
+    ) |> add_count(MARCA_VEHICULO) |>
     mutate(
       MARCA_VEHICULO = if_else( n < 1000, "OTRAS MARCAS", MARCA_VEHICULO)
     ) |> select(-n)
 
+#Normalización de fechas, modelo y edad del vehículo
+datos1 <- datos1 |>
+  mutate(
+    FECHA_ACCIDENTE = as.Date(FECHA_ACCIDENTE),
+    ANIO = as.integer(format(FECHA_ACCIDENTE, "%Y")),
+    MODELO_VEHICULO = as.integer(MODELO_VEHICULO),
+    MODELO_VEHICULO = case_when(
+      MODELO_VEHICULO >= 0 & MODELO_VEHICULO <= 26 ~ 2000L + MODELO_VEHICULO,
+      MODELO_VEHICULO >= 27 & MODELO_VEHICULO <= 99 ~ 1900L + MODELO_VEHICULO,
+      TRUE ~ MODELO_VEHICULO
+    ),
+    EDAD_VEHICULO = as.integer(EDAD_VEHICULO)
+  )
 
 # Se puede ver como en la variable marcas existe la categoria sin marcas
-
-#Se crea una variable año accidente ya que las fechas 
-#estan registradas en un formato no compatible
-datos1 <- datos1 |> mutate(ANIO = 2000 + as.numeric(sub(".*-", "", FECHA_ACCIDENTE))) 
-#datos1 <- datos1 |> mutate(ANIO = as.numeric(sub(".*/", "", FECHA_ACCIDENTE))) #Me corre bien, la anterior como NA igual la dejo comentada
 
 # Hay vehiculos que no concuerda la edad estipulada
 # con el modelo registrado y la fecha del accidente si no que se registra para 2027 
 # por lo anterior se crea la columna FECHA_ACCIDENTE
-todas_cumplen <- all((datos1$EDAD_VEHICULO + datos1$MODELO_VEHICULO) == datos1$ANIO)
+todas_cumplen <- all((datos1$EDAD_VEHICULO + datos1$MODELO_VEHICULO) == datos1$ANIO, na.rm = TRUE)
 print(todas_cumplen)
 
 filas_error <- which((datos1$EDAD_VEHICULO + datos1$MODELO_VEHICULO) != datos1$ANIO)
-print(filas_error)
+print(length(filas_error))
 
 datos1 <- datos1 |> mutate( EDAD_VEHICULO = ANIO + 1 - MODELO_VEHICULO)
 
 #Edad en valor absoluto
 datos1 <- datos1 |> mutate(EDAD_VEHICULO = abs(EDAD_VEHICULO))
-datos1$EDAD_VEHICULO
 
 fil_error <- which((datos1$EDAD_VEHICULO < 0))
 print(fil_error)
-
 dim(datos1)
 
 
 # Test de hipótesis para las diferentes variables 
-
-unique(datos1$TIPO_VEHICULO)
-
 # TIPO_VEHICULO
 tabla_tipo <- table(datos1$TIPO_VEHICULO, datos1$GRAVEDAD_ACCIDENTE)
 chisq.test(tabla_tipo)$expected
@@ -119,6 +131,19 @@ datos1 |>
 # falta hacer la consulta que cruce numero de accidentes por departamento y 
 # vehiculos activos inscritos
 
+acc_dept <- datos1 |>
+  count(DEPARTAMENTO_ACCIDENTE, name = "n_accidentes")
+
+parque_dept <- datos |>
+  group_by(departamento) |>
+  summarise(vehiculos_inscritos = sum(cantidad, na.rm = TRUE), .groups = "drop")
+
+df_dept <- inner_join(
+  acc_dept,
+  parque_dept,
+  by = c("DEPARTAMENTO_ACCIDENTE" = "departamento")
+)
+
 cor_spearman <- cor.test(
   df_dept$n_accidentes,
   df_dept$vehiculos_inscritos,
@@ -128,16 +153,71 @@ cor_spearman <- cor.test(
 
 print(cor_spearman)
 
-# Modelo de regresion logística binaria 
-# 1. Supuesto la variable a la que se le aplicara la regresion debe ser binaria 
-unique( datos1$GRAVEDAD_ACCIDENTE)
-# 2. Se asume independencia de las observaciones ya que no hay variables que
-# determinen con certeza que 2 reportes de vehiculos sean el mismo siniestro 
-# 3. se escogieron variables que no tienen conealidad
-# 4. Se hizo la respectiva agrupación de categorias pequeñas para que 
-# no intervengan de manera erronea en el análisis al tener pocas muestras 
+#Consolidación y guardado de TODOS los test de hipótesis en MySQL
+resultados_tests <- bind_rows(
+  tidy(chi_tipo) |>
+    transmute(
+      prueba      = "Chi-cuadrado: Tipo de vehículo vs Gravedad",
+      nivel       = "Vehículo",
+      termino     = "TIPO_VEHICULO x GRAVEDAD_ACCIDENTE",
+      estimacion  = NA_real_,
+      estadistico = statistic,
+      p_valor     = p.value,
+      metodo      = method
+    ),
+  tidy(wilcox_antig) |>
+    transmute(
+      prueba      = "Wilcoxon: Edad del vehículo vs Gravedad",
+      nivel       = "Vehículo",
+      termino     = "EDAD_VEHICULO ~ GRAVEDAD_ACCIDENTE",
+      estimacion  = NA_real_,
+      estadistico = statistic,
+      p_valor     = p.value,
+      metodo      = method
+    ),
+  tidy(cor_spearman_dept) |>
+    transmute(
+      prueba      = "Spearman: Accidentes vs Vehículos matriculados",
+      nivel       = "Departamento",
+      termino     = "n_accidentes ~ vehiculos_matriculados",
+      estimacion  = estimate,
+      estadistico = statistic,
+      p_valor     = p.value,
+      metodo      = method
+    ),
+  tidy(lm_dept) |>
+    transmute(
+      prueba      = "Regresión lineal: Accidentes ~ Vehículos matriculados",
+      nivel       = "Departamento",
+      termino     = term,
+      estimacion  = estimate,
+      estadistico = statistic,
+      p_valor     = p.value,
+      metodo      = "OLS (lm)"
+    )
+) |>
+  mutate(
+    significativo_05 = if_else(p_valor < 0.05, "SI", "NO"),
+    fecha_ejecucion  = as.character(Sys.time())
+  )
 
+# Guardar resultados en MySQL
+dbWriteTable(
+  con,
+  name      = "resultados_pruebas_hipotesis",
+  value     = resultados_tests,
+  overwrite = TRUE
+)
 
+dbWriteTable(
+  con,
+  name      = "siniestros_vs_parque_departamento",
+  value     = df_dept,
+  overwrite = TRUE
+)
+
+# Verificación de lectura desde MySQL
+print(dbGetQuery(con, "SELECT * FROM resultados_pruebas_hipotesis"))
 
 #GRAFICAS 
   fuente_datos <- "Fuente: Ministerio de Transporte - Datos Abiertos Colombia (datos.gov.co), Ley 2251-2022."
@@ -236,3 +316,4 @@ g4_ciudad <- datos1 |>
 
 print(g4_ciudad)
 
+dbDisconnect(con)

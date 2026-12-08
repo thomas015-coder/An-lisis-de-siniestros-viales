@@ -9,15 +9,15 @@ from sklearn.model_selection import train_test_split, cross_val_score
 from sklearn.compose import ColumnTransformer
 from sklearn.pipeline import Pipeline
 from sklearn.impute import SimpleImputer
-from sklearn.preprocessing import OneHotEncoder, StandardScaler
+from sklearn.preprocessing import OneHotEncoder, StandardScaler, FunctionTransformer
 from sklearn.linear_model import LogisticRegression
 from sklearn.ensemble import HistGradientBoostingClassifier
-from sklearn.preprocessing import FunctionTransformer
 from sklearn.metrics import roc_auc_score, classification_report
 
 seed = 42
 np.random.seed(seed)
 
+# Conexion con Mysql, y consulta con los parametros
 load_dotenv()
 
 url = URL.create(
@@ -26,27 +26,58 @@ url = URL.create(
     password=os.getenv("MYSQL_CLAVE"),
     host="localhost",
     port=3306,
-    database="curso_r",
+    database="analisis_siniestros_viales",
 )
 
 engine = create_engine(url)
 
-query = text("""""")
+query = text("""
+    SELECT
+        va.id_vehiculo_accidente AS id_siniestro,
+        va.marca_vehiculo AS MARCA_VEHICULO,
+        va.marca_vehiculo AS marca_agrupada,
+        cv.nombre_clase AS TIPO_VEHICULO,
+        cv.nombre_clase AS tipo_vehiculo,
+        va.modelo_vehiculo AS MODELO_VEHICULO,
+        va.edad_vehiculo AS EDAD_VEHICULO,
+        va.fecha_accidente AS FECHA_ACCIDENTE,
+        va.gravedad_accidente AS GRAVEDAD_ACCIDENTE,
+        l.departamento AS DEPARTAMENTO_ACCIDENTE,
+        l.municipio AS MUNICIPIO_ACCIDENTE
+    FROM vehiculo_accidente va
+    JOIN clase_vehiculo cv ON va.id_tipo = cv.id_clase
+    JOIN lugar l ON va.id_lugar = l.id_lugar
+""")
 
 df = pd.read_sql(query, engine)
 
+# Transformancion con pandas y numpy
 df["es_fatal"] = np.where(df["GRAVEDAD_ACCIDENTE"] == "CON MUERTOS", 1, 0)
 
-df["MODELO_VEHICULO"] = pd.to_datetime(df["MODELO_VEHICULO"], format="%m-%y").dt.year
+df["anio_accidente"] = pd.to_datetime(df["FECHA_ACCIDENTE"], errors="coerce").dt.year
 
-df["antiguedad"] = df["FECHA_ACCIDENTE"] - df["MODELO_VEHICULO"]
+modelo_num = pd.to_numeric(df["MODELO_VEHICULO"], errors="coerce")
+df["anio_modelo"] = np.select(
+    [
+        modelo_num.between(0, 26),
+        modelo_num.between(27, 99),
+    ],
+    [
+        2000 + modelo_num,
+        1900 + modelo_num,
+    ],
+    default=modelo_num,
+)
 
+
+df["antiguedad"] = df["anio_accidente"] - df["anio_modelo"]
 df["antiguedad"] = df["antiguedad"].where(df["antiguedad"].between(0, 89), np.nan)
 
 print(df["es_fatal"].value_counts(normalize=True))
 
 df_sm = df.dropna(subset=["MARCA_VEHICULO", "TIPO_VEHICULO", "antiguedad", "es_fatal"])
 
+# Modelo de aprendizaje automático con scikit-learn
 logit = smf.logit(
     "es_fatal ~ antiguedad + C(MARCA_VEHICULO) + C(TIPO_VEHICULO)", data=df_sm
 ).fit()
@@ -69,6 +100,7 @@ cat = ["MARCA_VEHICULO", "TIPO_VEHICULO"]
 x = df[num + cat]
 y = df["es_fatal"]
 
+# Partición de datos de entrenamientos y prueba
 X_train, X_test, y_train, y_test = train_test_split(
     x, y, test_size=0.20, random_state=seed, stratify=y
 )
@@ -95,6 +127,7 @@ prep = ColumnTransformer(
     ]
 )
 
+# modelos que se comparan entre si
 modelo_logit = Pipeline(
     [
         ("prep", prep),
@@ -118,6 +151,7 @@ modelo_hgb = Pipeline(
     ]
 )
 
+# Métrica con la cual se hara la comparativa entre los modelos
 cv_logit = cross_val_score(
     modelo_logit, X_train, y_train, cv=5, scoring="roc_auc", n_jobs=-1
 )
@@ -147,6 +181,7 @@ resultados["riesgo_fatalidad"] = pd.cut(
     include_lowest=True,
 )
 
+# Escritura de resultados en mysql
 resultados.to_sql(
     "riesgo_siniestros", engine, if_exists="replace", index=False, chunksize=5000
 )
@@ -164,6 +199,5 @@ verificacion = pd.read_sql(
     params={"r": "alto"},
 )
 print(verificacion)
-
 
 engine.dispose()
