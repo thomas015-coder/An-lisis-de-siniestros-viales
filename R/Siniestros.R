@@ -84,11 +84,7 @@ datos1 <- datos1 |>
     EDAD_VEHICULO = as.integer(EDAD_VEHICULO)
   )
 
-# Se puede ver como en la variable marcas existe la categoria sin marcas
-
 # Hay vehiculos que no concuerda la edad estipulada
-# con el modelo registrado y la fecha del accidente si no que se registra para 2027 
-# por lo anterior se crea la columna FECHA_ACCIDENTE
 todas_cumplen <- all((datos1$EDAD_VEHICULO + datos1$MODELO_VEHICULO) == datos1$ANIO, na.rm = TRUE)
 print(todas_cumplen)
 
@@ -113,6 +109,16 @@ chisq.test(tabla_tipo)$expected
 chi_tipo <- chisq.test(tabla_tipo)
 print(chi_tipo)
 
+# MARCA_VEHICULO vs GRAVEDAD_ACCIDENTE
+tabla_marca <- table(datos1$MARCA_VEHICULO, datos1$GRAVEDAD_ACCIDENTE)
+
+# Verificar supuesto: todas las frecuencias esperadas deben ser >= 5
+min_esperada_marca <- min(chisq.test(tabla_marca)$expected)
+print(paste("Frecuencia esperada mínima:", round(min_esperada_marca, 2)))
+
+chi_marca <- chisq.test(tabla_marca)
+print(chi_marca)
+
 # Antiguedad del vehiculo 
 # se hace una gráfica para ver la no normalidad de los datos en antiguedad
 
@@ -128,8 +134,6 @@ datos1 |>
   )
 
 # Cantidad de vehiculos inscritos y Siniestros
-# falta hacer la consulta que cruce numero de accidentes por departamento y 
-# vehiculos activos inscritos
 
 acc_dept <- datos1 |>
   count(DEPARTAMENTO_ACCIDENTE, name = "n_accidentes")
@@ -153,6 +157,9 @@ cor_spearman <- cor.test(
 
 print(cor_spearman)
 
+lm_dept <- lm(n_accidentes ~ vehiculos_matriculados, data = df_dept)
+print(summary(lm_dept))
+
 #Consolidación y guardado de TODOS los test de hipótesis en MySQL
 resultados_tests <- bind_rows(
   tidy(chi_tipo) |>
@@ -160,6 +167,16 @@ resultados_tests <- bind_rows(
       prueba      = "Chi-cuadrado: Tipo de vehículo vs Gravedad",
       nivel       = "Vehículo",
       termino     = "TIPO_VEHICULO x GRAVEDAD_ACCIDENTE",
+      estimacion  = NA_real_,
+      estadistico = statistic,
+      p_valor     = p.value,
+      metodo      = method
+    ),
+  tidy(chi_marca) |>
+    transmute(
+      prueba      = "Chi-cuadrado: Marca de vehículo vs Gravedad",
+      nivel       = "Vehículo",
+      termino     = "MARCA_VEHICULO x GRAVEDAD_ACCIDENTE",
       estimacion  = NA_real_,
       estadistico = statistic,
       p_valor     = p.value,
