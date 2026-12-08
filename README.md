@@ -4,10 +4,10 @@
 
 ## Réplica
 
-  Para hacer la respectiva réplica de los datos obtenidos en el repositorio sera necesario seguir la siguiente lista de pasos:
+  Para hacer la respectiva réplica de los datos obtenidos en el repositorio sera necesario seguir la siguiente lista de pasos, teniendo en cuenta antes que se deberan tener todas las librerias y paquetes en las versiones mencionadas es en el [Archivo de requerimientos](requeriments.txt):
 
 ### 1. Clonar el repositorio:
-```git clone ```
+```git clone https://github.com/thomas015-coder/An-lisis-de-siniestros-viales.git```
 
 ### 2. Creación de la base de datos:
    Se debe ejecutar todo el [Script.sql](sql/base_datos_definitiva.sql), tener en cuenta que para su ejecución primeramente, en la interfaz de MySQL de supreferencia, debera cambiar los valores de "DBMS connection" a 0, así el script no tendra un tiempo máximo de ejecución, esto es necesario debido al gran tamaño de las bases de datos que fueron utilizadas, terminada la ejecución del script, se encontrara la base de datos "analsis_desiniestros_viales" y sus respectivas tablas con los datos que se almacenan en los archivos [.csv](datos/), .
