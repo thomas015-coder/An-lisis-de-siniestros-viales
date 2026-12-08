@@ -1,2 +1,28 @@
 # An-lisis-de-siniestros-viales
-En este repositorio se hace un análisi estadístico sobre una base de datos de siniestros viales, la cual fue recuperada de datos abiertos colombia.
+
+  En el presente respositorio se hace la construcción de gráficas y pruebas de hipótesis respectivas para obtener la información necesaria con la que se resolvera una pregunta de investigación planteada ”¿Cómo se asocian el tipo, la marca y la antigüedad de los vehículos involucrados en siniestros viales con la probabilidad de fatalidad (siniestro con muertos frente a con heridos) en Colombia entre 2022 y 2026?”, sin embargo todos los resultados generados por los scripts pueden ser utilizados en otro tipo de investigaciones futuras en las cuales se vena involucradas las bases de datos usadas y sus respectivas variables.
+
+## Réplica
+
+  Para hacer la respectiva réplica de los datos obtenidos en el repositorio sera necesario seguir la siguiente lista de pasos:
+
+### 1. Clonar el repositorio:
+```git clone ```
+
+### 2. Creación de la base de datos:
+   Se debe ejecutar todo el [Script.sql](sql/base_datos_definitiva.sql), tener en cuenta que para su ejecución primeramente, en la interfaz de MySQL de supreferencia, debera cambiar los valores de "DBMS connection" a 0, así el script no tendra un tiempo máximo de ejecución, esto es necesario debido al gran tamaño de las bases de datos que fueron utilizadas, terminada la ejecución del script, se encontrara la base de datos "analsis_desiniestros_viales" y sus respectivas tablas con los datos que se almacenan en los archivos [.csv](datos/), .
+
+### 3. Ejecución de R:
+
+  Antes de ejecutar el [Script.R](R/Siniestros.R) se deben organizar las variables de entorno de R, se replicara la estructura del [.Renviron](R/.Renviron.examples), y crear el suyo propio en la respectiva carpeta de R y reeemplazar las variables de entorno segun se indica en el archivo.
+  Con lo anterior organizada bastara con ejecutar todo el archivo de R, linea por linea.
+
+### 4. Ejecución de python:
+
+  Antes de corre el codigo que se encuentra en [Script.py](python/Siniestros.py), tambies se debe replicar la estructura de las variables de entorno que se que se encuntran en [.env](python/.env.examples), y asignar los valores que son solicitados para cada variable.
+  Concluido el apartado de variables de entorno ud podra ejecutar el siguiente comando en la terminal y se ejecutara correctamente el script anteriormente mencionado.
+
+  ```python pyhon/Siniestros.py ```
+
+  ### Power BI:
+    
