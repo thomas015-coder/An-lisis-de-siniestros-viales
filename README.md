@@ -25,4 +25,9 @@ Concluido el apartado de variables de entorno podrá ejecutar el siguiente coman
   ```python pyhon/Siniestros.py ```
 
   ### Power BI:
-    
+
+Una vez ejecutados los scripts de SQL, R y Python, se deberá abrir el archivo `Analisis_Siniestros_Viales.pbix` en Power BI Desktop, teniendo instalado previamente [MySQL Connector/NET](https://dev.mysql.com/downloads/connector/net/).
+
+Para configurar la conexión, dirigirse a `Home > Transform data > Data source settings`, seleccionar la conexión de MySQL y configurar el servidor, la base de datos `analisis_siniestros_viales` y las credenciales según su configuración local.
+
+Finalmente, seleccionar la opción `Refresh` para actualizar los datos y visualizar los resultados del informe.
