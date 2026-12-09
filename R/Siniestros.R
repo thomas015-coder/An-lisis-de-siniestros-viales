@@ -157,7 +157,7 @@ cor_spearman <- cor.test(
 
 print(cor_spearman)
 
-lm_dept <- lm(n_accidentes ~ vehiculos_matriculados, data = df_dept)
+lm_dept <- lm(n_accidentes ~ vehiculos_inscritos, data = df_dept)
 print(summary(lm_dept))
 
 #Consolidación y guardado de TODOS los test de hipótesis en MySQL
@@ -192,7 +192,7 @@ resultados_tests <- bind_rows(
       p_valor     = p.value,
       metodo      = method
     ),
-  tidy(cor_spearman_dept) |>
+  tidy(cor_spearman) |>
     transmute(
       prueba      = "Spearman: Accidentes vs Vehículos matriculados",
       nivel       = "Departamento",
