@@ -94,6 +94,9 @@ odds_logit = pd.DataFrame(
     }
 )
 
+# Reemplazar valores infinitos por nulos compatibles con MySQL
+odds_logit = odds_logit.replace([np.inf, -np.inf], np.nan)
+
 num = ["antiguedad"]
 cat = ["MARCA_VEHICULO", "TIPO_VEHICULO"]
 
@@ -162,7 +165,7 @@ cv_hgb = cross_val_score(
 print(f"ROC-AUC CV Logística: {cv_logit.mean():.4f} (+/- {cv_logit.std():.4f})")
 print(f"ROC-AUC CV Boosting:  {cv_hgb.mean():.4f} (+/- {cv_hgb.std():.4f})")
 
-modelo_final = modelo_hgb  # Cambia a modelo_logit si obtuvo mejor ROC-AUC
+modelo_final = modelo_logit  # Cambia a modelo_logit si obtuvo mejor ROC-AUC
 modelo_final.fit(X_train, y_train)
 
 prob_test = modelo_final.predict_proba(X_test)[:, 1]
@@ -180,6 +183,9 @@ resultados["riesgo_fatalidad"] = pd.cut(
     labels=["bajo", "medio", "alto"],
     include_lowest=True,
 )
+
+# Reemplazar valores infinitos antes de guardar en MySQL
+resultados = resultados.replace([np.inf, -np.inf], np.nan)
 
 # Escritura de resultados en mysql
 resultados.to_sql(
