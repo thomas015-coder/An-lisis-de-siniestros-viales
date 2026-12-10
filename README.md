@@ -28,6 +28,15 @@ Concluido el apartado de variables de entorno podrá ejecutar el siguiente coman
 
 Una vez ejecutados los scripts de SQL, R y Python, se deberá abrir el archivo `Analisis_Siniestros_Viales.pbix` en Power BI Desktop, teniendo instalado previamente [MySQL Connector/NET](https://dev.mysql.com/downloads/connector/net/).
 
-Para configurar la conexión, dirigirse a `Home > Transform data > Data source settings`, seleccionar la conexión de MySQL y configurar el servidor, la base de datos `analisis_siniestros_viales` y las credenciales según su configuración local.
+Para garantizar una conexión de solo lectura, ejecutar en MySQL como administrador:
 
-Finalmente, seleccionar la opción `Refresh` para actualizar los datos y visualizar los resultados del informe.
+```sql
+CREATE USER 'powerbi_lectura'@'localhost' IDENTIFIED BY 'SU_CONTRASEÑA';
+
+GRANT SELECT ON analisis_siniestros_viales.*
+TO 'powerbi_lectura'@'localhost';
+```
+
+En Power BI, dirigirse a `Home > Transform data > Data source settings > Edit Permissions` y configurar las credenciales del usuario creado, teniendo en cuenta el servidor y la base de datos de su configuración local.
+
+Finalmente, seleccionar `Refresh` para actualizar los datos y visualizar los resultados en las cuatro páginas del informe.
