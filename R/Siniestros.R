@@ -156,9 +156,117 @@ cor_spearman <- cor.test(
 )
 
 print(cor_spearman)
-
+# Mmodelo de regresion simple 
 lm_dept <- lm(n_accidentes ~ vehiculos_inscritos, data = df_dept)
 print(summary(lm_dept))
+
+#Graficos para cada prueba 
+fuente_datos <- "Fuente: Ministerio de Transporte - Datos Abiertos Colombia (datos.gov.co), Ley 2251-2022."
+
+
+# 1. GRÁFICO PARA PRUEBA CHI-CUADRADO: OBSERVADOS VS. ESPERADOS 
+# Muestra exactamente los conteos reales y los conteos esperados
+
+df_comp_chi <- tibble(
+  TIPO_VEHICULO = names(chi_tipo$observed[, "CON MUERTOS"]),
+  Observados    = as.numeric(chi_tipo$observed[, "CON MUERTOS"]),
+  Esperados     = round(as.numeric(chi_tipo$expected[, "CON MUERTOS"]), 0)
+) |>
+  pivot_longer(
+    cols = c(Observados, Esperados),
+    names_to = "Escenario",
+    values_to = "Fallecidos"
+  )
+
+g_chi_tipo <- ggplot(df_comp_chi, aes(x = reorder(TIPO_VEHICULO, Fallecidos), y = Fallecidos, fill = Escenario)) +
+  geom_col(position = position_dodge(width = 0.75), width = 0.7) +
+  geom_text(
+    aes(label = scales::comma(Fallecidos)),
+    position = position_dodge(width = 0.75),
+    hjust = -0.15,
+    size = 3.3,
+    fontface = "bold",
+    color = "#1a1a1a"
+  ) +
+  coord_flip() +
+  scale_y_continuous(
+    labels = scales::comma,
+    expand = expansion(mult = c(0, 0.18))
+  ) +
+  scale_fill_manual(
+    values = c(
+      "Observados" = "#e41a1c",
+      "Esperados"  = "#999999"
+    )
+  ) +
+  labs(
+    title = "vehiculos de carga pesada y motocicletas superan los fallecidos esperados; automóviles los reducen",
+    subtitle = "Comparación directa entre siniestros fatales observados y esperados bajo H0 (Chi-cuadrado)",
+    x = "Clase de vehículo (categoría)",
+    y = "Cantidad de siniestros con muertos (unidades)",
+    fill = "Conteo",
+    caption = fuente_datos
+  ) +
+  theme_minimal(base_size = 11) +
+  theme(legend.position = "top")
+
+print(g_chi_tipo)
+
+# 2. grafico wilcoxon
+g_wilcox_edad <- datos1 |>
+  filter(EDAD_VEHICULO <= 40) |>
+  ggplot(aes(x = GRAVEDAD_ACCIDENTE, y = EDAD_VEHICULO, fill = GRAVEDAD_ACCIDENTE)) +
+  geom_boxplot(width = 0.45, outlier.alpha = 0.15, show.legend = FALSE) +
+  scale_fill_manual(values = c("CON HERIDOS" = "#377eb8", "CON MUERTOS" = "#ff7f00")) +
+  labs(
+    title = "La antigüedad del vehículo no varía entre siniestros con heridos y fatales",
+    subtitle = "Medianas idénticas (8 vs. 8 años) y dispersión similar (RIC: 10 vs. 11 años; Wilcoxon, p = 0.7822)",
+    x = "Gravedad del siniestro (grupo)",
+    y = "Edad del vehículo al momento del accidente (años)",
+    caption = fuente_datos
+  ) +
+  theme_minimal(base_size = 11)
+
+print(g_wilcox_edad)
+
+
+# 3. GRÁFICO PARA CORRELACIÓN DE SPEARMAN (cor_spearman)
+
+g_spearman_dept <- ggplot(df_dept, aes(x = vehiculos_inscritos, y = n_accidentes)) +
+  geom_point(color = "#984ea3", size = 3, alpha = 0.8) +
+  geom_smooth(method = "loess", se = FALSE, color = "#4a1486", linetype = "dashed", linewidth = 0.8) +
+  scale_x_log10(labels = scales::comma) +
+  scale_y_log10(labels = scales::comma) +
+  labs(
+    title = "A mayor parque automotor inscrito, mayor volumen de siniestros por departamento",
+    subtitle = "Relación monótona entre vehículos matriculados y accidentes (escala logarítmica)",
+    x = "Vehículos inscritos en el departamento (unidades, escala log10)",
+    y = "Número de vehículos siniestrados (unidades, escala log10)",
+    caption = fuente_datos
+  ) +
+  theme_minimal(base_size = 11)
+
+print(g_spearman_dept)
+
+
+# 4. GRÁFICO PARA REGRESIÓN LINEAL SIMPLE (lm_dept)
+
+g_lm_dept <- ggplot(df_dept, aes(x = vehiculos_inscritos, y = n_accidentes)) +
+  geom_point(color = "#1f78b4", size = 3, alpha = 0.8) +
+  geom_smooth(method = "lm", se = TRUE, color = "#e31a1c", fill = "#fb9a99", alpha = 0.25) +
+  scale_x_continuous(labels = scales::comma) +
+  scale_y_continuous(labels = scales::comma) +
+  labs(
+    title = "El tamaño del parque automotor explica linealmente la siniestralidad departamental",
+    subtitle = "Ajuste de regresión lineal simple (OLS) con una confianza al 95%",
+    x = "Vehículos inscritos en el departamento (unidades)",
+    y = "Número de vehículos siniestrados (unidades)",
+    caption = fuente_datos
+  ) +
+  theme_minimal(base_size = 11)
+
+print(g_lm_dept)
+
 
 #Consolidación y guardado de TODOS los test de hipótesis en MySQL
 resultados_tests <- bind_rows(
